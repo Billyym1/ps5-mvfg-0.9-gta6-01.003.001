@@ -1,3 +1,11 @@
+# MVFG 0.9 for GTA VI 01.003.001 (unofficial port)
+
+This fork is a port of ps5-mvfg **0.9** by Swordpdf to GTA VI 01.003.001. Download it, with install steps, from the [releases page](https://github.com/Billyym1/ps5-mvfg-0.9-gta6-01.003.001/releases). The port's full source is attached to the release.
+
+The rest of this page is Swordpdf's own README for the newer FGNG 1.0.0, which is a different version and is not what this fork releases.
+
+---
+
 <p align="center">
   <img src="docs/readme/banner.png" alt="FGNG, FrameGen NextGeneration: frame generation for PS5 and PS5 Pro. 30 → 60, 40 → 120, 60 → 120 with MOTION, FSR 3.1 and LSFG 4.0" width="100%">
 </p>
