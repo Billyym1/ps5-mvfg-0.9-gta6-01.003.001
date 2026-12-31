@@ -2,6 +2,8 @@
 
 This fork is a port of ps5-mvfg **0.9** by Swordpdf to GTA VI 01.003.001. Download it, with install steps, from the [releases page](https://github.com/Billyym1/ps5-mvfg-0.9-gta6-01.003.001/releases). The port's full source is attached to the release.
 
+**New: QSSR alongside MVFG.** A modified build of Clippy95's VI.QSSR that runs together with this port, with a live on/off switch in MVFG's menu. [Download](https://github.com/Billyym1/ps5-mvfg-0.9-gta6-01.003.001/releases/tag/qssr-mvfg2) | [Details and install steps](qssr-mvfg/README.md)
+
 The rest of this page is Swordpdf's own README for the newer FGNG 1.0.0, which is a different version and is not what this fork releases.
 
 ---
