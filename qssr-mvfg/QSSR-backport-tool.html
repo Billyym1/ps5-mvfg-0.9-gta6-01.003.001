@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'">
+<title>QSSR backport tool</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7f9;--card:#fff;--ink:#1b1f27;--soft:#5b6472;--line:#d5dae2;--accent:#1f5fd0;--good:#146c3c;--bad:#a92020}
+@media (prefers-color-scheme:dark){:root{--bg:#12151b;--card:#1b2029;--ink:#eceff4;--soft:#a3adbd;--line:#333b48;--accent:#7fabff;--good:#6fd39b;--bad:#ff9189}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,"Segoe UI",sans-serif;padding:32px 16px}
+main{max-width:640px;margin:auto}
+h1{font-size:28px;line-height:1.2;margin:0 0 8px}
+p{margin:0 0 12px}
+.soft{color:var(--soft)}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;margin:20px 0}
+label{display:block;font-weight:600;margin:0 0 6px}
+select,input[type=file]{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin:0 0 18px}
+button{font:inherit;font-weight:600;color:var(--card);background:var(--accent);border:0;border-radius:8px;padding:12px 20px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#result{margin-top:18px;white-space:pre-line;overflow-wrap:anywhere}
+#result:empty{display:none}
+.good{color:var(--good)}.bad{color:var(--bad)}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.92em;overflow-wrap:anywhere}
+.wide{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:8px 12px 8px 0;border-bottom:1px solid var(--line)}thead th{color:var(--soft);font-weight:600}
+li{margin:0 0 6px}ol,ul{margin:0;padding-left:22px}h2{font-size:18px;margin:0 0 10px}
+</style>
+</head>
+<body>
+<main>
+<h1>QSSR backport tool</h1>
+<p>Prepares your own <code>libScePsmlMfsr2b.prx</code> for a backported copy of GTA VI. It runs on this device, works offline and never uploads your file.</p>
+
+<section>
+<label for="fw">Your PS5's firmware</label>
+<select id="fw">
+<option value="">Choose…</option>
+<option value="label">12.00 or newer</option>
+<option value="max">9.00 to 11.60</option>
+<option value="no">8.60 or older</option>
+</select>
+<label for="file">Your libScePsmlMfsr2b.prx</label>
+<input id="file" type="file">
+<button id="go" disabled>Make the file</button>
+<div id="result" role="status"></div>
+</section>
+
+<section>
+<h2>After you save it</h2>
+<ol>
+<li>Rename the file on your PS5 in <code>/data/VI-QSSR/</code> so you keep a copy.</li>
+<li>Put the new file there, named exactly <code>libScePsmlMfsr2b.prx</code>.</li>
+<li>Restart the PS5 and load your mods as usual.</li>
+</ol>
+</section>
+
+<section>
+<h2>Which firmwares it works with</h2>
+<div class="wide"><table>
+<thead><tr><th scope="col">Firmware</th><th scope="col">Status</th><th scope="col">What it changes</th></tr></thead>
+<tbody>
+<tr><th scope="row">12.70</th><td><strong class="good">Works</strong>, tested on a base PS5</td><td>SDK label</td></tr>
+<tr><th scope="row">Other 12.xx, 13.xx, 14.xx</th><td>Should work, not tested</td><td>SDK label</td></tr>
+<tr><th scope="row">9.00 to 11.60</th><td>May work, not tested</td><td>SDK label and one missing function</td></tr>
+<tr><th scope="row">8.60 and older</th><td><strong class="bad">Not supported</strong></td><td>More functions are missing</td></tr>
+</tbody></table></div>
+<p style="margin-top:12px">The SDK label is changed from 12.00 to 4.00, to match the usual backported copies of the game.</p>
+<p class="soft" style="margin-top:12px">Your game has to be a copy that already runs on your firmware. This tool contains no Sony code and can't get the file for you. Please don't share the file it makes.</p>
+<p class="soft" style="margin:0">Which function each firmware lacks comes from rdmrocha's work on VI.QSSR (pull request 23). QSSR for GTA VI is by Clippy95. Licence: GPL-3.0.</p>
+</section>
+</main>
+<script>
+'use strict';
+const SDK4=[0x09040001,0x04000031];            // PS4 and PS5 SDK numbers of the 4.00 label
+const MAX_NID='fxmF53LHALE';                   // libSceLibcInternal, firmware 12.00 and up
+/* uint32_t max(const uint32_t *first, const uint32_t *last), written for this tool. It fits the 16-byte import slot:
+   xor eax,eax / next: cmp rdi,rsi / je end / scasd / cmovb eax,[rdi-4] / jmp next / end: ret / int3 */
+const MAX_CODE=[0x31,0xc0,0x48,0x39,0xf7,0x74,0x07,0xaf,0x0f,0x42,0x47,0xfc,0xeb,0xf4,0xc3,0xcc];
+
+function sha256(d){
+  const K=new Uint32Array(64),H=new Uint32Array(8);let n=0;
+  for(let p=2;n<64;p++){let prime=true;for(let i=2;i*i<=p;i++)if(p%i===0){prime=false;break}
+    if(prime){const f=x=>Math.floor((x-Math.floor(x))*4294967296);if(n<8)H[n]=f(Math.sqrt(p));K[n++]=f(Math.cbrt(p))}}
+  const len=(d.length+72)&~63,m=new Uint8Array(len),v=new DataView(m.buffer),w=new Uint32Array(64);
+  m.set(d);m[d.length]=128;v.setUint32(len-8,Math.floor(d.length/536870912));v.setUint32(len-4,d.length<<3);
+  const r=(x,s)=>x>>>s|x<<32-s;
+  for(let o=0;o<len;o+=64){
+    for(let i=0;i<64;i++)w[i]=i<16?v.getUint32(o+4*i):w[i-16]+w[i-7]+(r(w[i-15],7)^r(w[i-15],18)^w[i-15]>>>3)+(r(w[i-2],17)^r(w[i-2],19)^w[i-2]>>>10);
+    let[a,b,c,e,f,g,h,k]=H;
+    for(let i=0;i<64;i++){
+      const t=k+(r(f,6)^r(f,11)^r(f,25))+(f&g^~f&h)+K[i]+w[i]|0,u=(r(a,2)^r(a,13)^r(a,22))+(a&b^a&c^b&c)|0;
+      k=h;h=g;g=f;f=e+t|0;e=c;c=b;b=a;a=t+u|0}
+    [a,b,c,e,f,g,h,k].forEach((x,i)=>H[i]+=x)}
+  const out=new Uint8Array(32),q=new DataView(out.buffer);H.forEach((x,i)=>q.setUint32(4*i,x));return out}
+const hex=b=>[...b].map(x=>x.toString(16).padStart(2,'0')).join('');
+const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
+
+/* The signed file as separate pieces, and the plain ELF whose checksum its header carries */
+function open(d){
+  const v=new DataView(d.buffer,d.byteOffset,d.length),u64=o=>{const x=Number(v.getBigUint64(o,true));if(!Number.isSafeInteger(x))throw Error('The file is damaged.');return x};
+  if(d.length<4096||![0xeef51454,0x1d3d154f].includes(v.getUint32(0,true)))throw Error('This is not a signed PS5 .prx file.');
+  const size=u64(16),count=v.getUint16(24,true),e=32+32*count;
+  if(!count||count>64||size>d.length||v.getUint32(e,true)!==0x464c457f||v.getUint16(e+16,true)!==0xfe18)throw Error('This is not a PS5 module this tool knows.');
+  const pn=v.getUint16(e+56,true),ph=[],head=64+56*pn;if(!pn||pn>64)throw Error('The file is damaged.');
+  for(let i=0;i<pn;i++){const o=e+64+56*i;ph.push({type:v.getUint32(o,true),off:u64(o+8),va:u64(o+16),size:u64(o+32)})}
+  const total=Math.max(...ph.map(p=>p.off+p.size));if(total>64<<20)throw Error('The file is damaged.');
+  const elf=new Uint8Array(total),parts=[];elf.set(d.subarray(e,e+head));
+  for(let i=0;i<count;i++){const o=32+32*i,f=u64(o),at=u64(o+8),n=u64(o+16);
+    if(!(f&0x800))continue;
+    if(f&10)throw Error('This copy is still encrypted. You need a decrypted, fake-signed copy.');
+    const p=ph[Math.floor(f/1048576)&4095];if(!p||at+n>size||n!==p.size)throw Error('The file is damaged.');
+    elf.set(d.subarray(at,at+n),p.off);parts.push({at,off:p.off,n})}
+  const ver=ph.find(p=>p.type===0x6fffff01);
+  if(ver&&d.length-size===ver.size)elf.set(d.subarray(size),ver.off);
+  return{ph,elf,parts,sum:(e+head+15&~15)+32}}
+
+function convert(input,mode){
+  if(mode!=='label'&&mode!=='max')throw Error('That firmware is not supported by this tool.');
+  const d=new Uint8Array(input),s=open(d),{ph,elf}=s,v=new DataView(elf.buffer),done=[];
+  const u64=o=>Number(v.getBigUint64(o,true));
+  if(!same(sha256(elf),d.subarray(s.sum,s.sum+32)))throw Error('The checksum inside the file does not match. It may be damaged, or changed by another tool. Start from an unchanged copy.');
+  const text=o=>{let t='';for(;elf[o]&&t.length<200;o++)t+=String.fromCharCode(elf[o]);return t};
+  const file=a=>{const p=ph.find(p=>p.type===1&&a>=p.va&&a<p.va+p.size);if(!p)throw Error('The file is damaged.');return p.off+a-p.va};
+  const dyn=ph.find(p=>p.type===2),tag={};if(!dyn)throw Error('The file is damaged.');
+  for(let o=dyn.off;o<dyn.off+dyn.size;o+=16){const t=u64(o);if(!t)break;if(!(t in tag))tag[t]=v.getBigUint64(o+8,true)}
+  const strings=file(Number(tag[5])),name=text(strings+Number((tag[0x61000043]||0n)&0xffffffffn));
+  if(name!=='libScePsmlMfsr2b')throw Error('This is a different module. Choose libScePsmlMfsr2b.prx.');
+  const change=(o,b)=>{const p=s.parts.find(p=>o>=p.off&&o+b.length<=p.off+p.n);if(!p)throw Error('The file is damaged.');elf.set(b,o);d.set(b,p.at+o-p.off)};
+
+  const par=ph.find(p=>p.type===0x61000002);
+  if(!par||v.getUint32(par.off+8,true)!==0x3c13f4bf)throw Error('The SDK label was not found.');
+  const now=v.getUint32(par.off+20,true),shown=(now>>>24).toString(16)+'.'+(now>>>16&255).toString(16).padStart(2,'0');
+  if(now>SDK4[1]){const b=new Uint8Array(8),q=new DataView(b.buffer);q.setUint32(0,SDK4[0],true);q.setUint32(4,SDK4[1],true);change(par.off+16,b);done.push('SDK label changed from '+shown+' to 4.00')}
+  else done.push('SDK label was already '+shown);
+
+  if(mode==='max'){
+    const syms=file(Number(tag[6])),n=Number(tag[0x6100003f])/24,rel=file(Number(tag[0x17])),rn=Number(tag[2])/24;
+    let id=-1,got=0,slot=-1;
+    for(let i=0;i<n;i++)if(text(strings+v.getUint32(syms+24*i,true)).startsWith(MAX_NID+'#')){id=i;break}
+    for(let i=0;i<rn;i++)if(v.getUint32(rel+24*i+12,true)===id&&v.getUint32(rel+24*i+8,true)===7)got=u64(rel+24*i);
+    if(id<0||!got)throw Error('The function to replace was not found in this file.');
+    const code=ph.find(p=>p.type===1&&p.va===0);
+    for(let a=0;a+16<=code.size;a+=16){const o=code.off+a;
+      if(elf[o]===0xff&&elf[o+1]===0x25&&a+6+v.getInt32(o+2,true)===got&&elf[o+6]===0x68&&elf[o+11]===0xe9){if(slot>=0)throw Error('The function slot was found twice.');slot=o}}
+    if(slot<0)throw Error('The function slot was not found. This file may have been changed already.');
+    change(slot,Uint8Array.from(MAX_CODE));done.push('Missing function added')}
+
+  d.set(sha256(elf),s.sum);
+  const back=open(d);if(!same(sha256(back.elf),d.subarray(s.sum,s.sum+32))||!same(back.elf,elf))throw Error('The finished file failed its own check. Nothing was saved.');
+  return{file:d,done}}
+
+const $=i=>document.getElementById(i),say=(t,c)=>{$('result').textContent=t;$('result').className=c};
+function ready(){
+  const no=$('fw').value==='no';say(no?'8.60 and older need more missing functions, so this tool can\u2019t make a working file for them.':'','bad');
+  $('go').disabled=no||!$('fw').value||!$('file').files.length}
+$('fw').onchange=$('file').onchange=ready;
+$('go').onclick=async()=>{
+  $('go').disabled=true;
+  try{
+    const f=$('file').files[0];if(f.size>64<<20)throw Error('That file is too big to be the QSSR module.');
+    const r=convert(await f.arrayBuffer(),$('fw').value),a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([r.file],{type:'application/octet-stream'}));a.download='libScePsmlMfsr2b.prx';a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    say('Done. Your browser is saving libScePsmlMfsr2b.prx.\n'+r.done.join('\n')+'\nSHA-256: '+hex(sha256(r.file)),'good')
+  }catch(e){say(e.message+' Your original file was not changed.','bad')}
+  $('go').disabled=false};
+</script>
+</body>
+</html>
