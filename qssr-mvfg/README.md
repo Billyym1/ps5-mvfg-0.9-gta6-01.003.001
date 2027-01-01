@@ -18,24 +18,29 @@ Left: QSSR off (the game's own TAA). Right: QSSR on **with extra sharp**, so par
 - MVFG 0.9 for 01.003.001, from [this fork's releases](https://github.com/Billyym1/ps5-mvfg-0.9-gta6-01.003.001/releases). Other MVFG versions are not supported.
 - Your own `libScePsmlMfsr2b.prx`. It is a Sony file, so it is **not included**; please don't ask for it here.
 
-If the log says `rc 80020063`, the PS5 refused the module because its SDK version is newer than the game's. That happened on my 12.70 console too. The backport tool below fixed it there.
+If the log says `rc 80020063`, the SDK version in the module probably doesn't fit your copy of the game. That happened on my 12.70 console too. The backport tool below fixed it there.
 
 ## Backport tool
-**[Download QSSR-backport-tool.html](https://github.com/Billyym1/ps5-mvfg-0.9-gta6-01.003.001/releases/download/qssr-mvfg2/QSSR-backport-tool.html)** and open it in any browser. Pick your firmware, choose your own `libScePsmlMfsr2b.prx`, and it makes a copy for a backported game. It works offline, never uploads your file and contains no Sony code.
+**[Download QSSR-backport-tool.html](https://github.com/Billyym1/ps5-mvfg-0.9-gta6-01.003.001/releases/download/backport-tool-2/QSSR-backport-tool.html)** (version 2) and open it in any browser. Pick your firmware and the SDK label of your copy of the game, choose your own original `libScePsmlMfsr2b.prx`, and it makes a copy that fits. It works offline, never uploads your file and contains no Sony module.
 
 | Firmware | Status | What it changes |
 |---|---|---|
-| 12.70 | **Works**, tested on a base PS5 | SDK label |
-| Other 12.xx, 13.xx, 14.xx | Should work, not tested | SDK label |
-| 9.00 to 11.60 | May work, not tested | SDK label and one missing function |
-| 8.60 and older | **Not supported** by this tool | More functions are missing |
+| 12.70, 12.02 | **Works** on a base PS5 | SDK label |
+| 14.40 | **Reported to work** | SDK label |
+| Other 12.xx, 13.xx, 14.xx | Expected to work, not tested | SDK label |
+| 7.40 | **Works** with princ3-ali's VI.QSSR | SDK label, 11 functions added, 2 renamed |
+| Other 7.00 to 11.60 | May work, not tested | The same as 7.40 |
+| 4.03 | **Works** with princ3-ali's VI.QSSR | SDK label, 20 functions added, 2 renamed |
+| 3.20 to 6.xx, other than 4.03 | **Not tested**, please report | The same as 4.03 |
 
-- Your game must be a backported copy that already runs on your firmware.
-- It may not fix every `rc 80020063` error.
+These results are for the files with the 4.00 label. Other labels have not been tested on a console yet.
+
+- **`rc 80020063` even with a converted file?** Not every copy of the game has the 4.00 label. Choose *Not sure? Read it from my game's eboot.bin* in the tool, and make the file again from your original.
+- **Tried it on a firmware that isn't listed as working?** Please report it, whether it works or not, with the form under *Testers wanted*. The tool has a button that copies the details.
+- Your game must be a copy that already runs on your firmware.
 - Keep your original file, and please don't share the file the tool makes.
-- For 8.60 and older, see rdmrocha's [backport helper](https://github.com/Clippy95/VI.QSSR/pull/23). Its author lists those firmwares as untested.
 
-Which function each firmware lacks comes from rdmrocha's work.
+The part for 7.00 to 11.60 and 4.03 is [princ3-ali's converter](https://github.com/princ3-ali/VI.QSSR). rdmrocha's [backport helper](https://github.com/Clippy95/VI.QSSR/pull/23) was the first to list which functions each firmware lacks.
 
 ## Install
 1. Put `libScePsmlMfsr2b.prx` in `/data/VI-QSSR/`.
@@ -68,7 +73,7 @@ Before you test:
 - It may crash the game or the console. Save your game first.
 - **PS5 Pro:** this build is made for the base PS5 and is written to leave a Pro's settings alone, so QSSR is not expected to turn on. A log that confirms it is still useful.
 - **Firmware 14.00 and up:** PS Store copies of the game are not supported.
-- **`rc 80020063` in the log** means the PS5 refused the module. Try the *Backport tool* above.
+- **`rc 80020063` in the log** means the PS5 refused the module. Use the *Backport tool* above and let it read the label from your game's `eboot.bin`.
 - Please don't upload or ask for `libScePsmlMfsr2b.prx`, `Lossless.dll` or game files.
 
 ## Testing
@@ -80,7 +85,7 @@ Not tested: other firmware, PS5 Pro, long sessions, and running beside other mod
 ## Source and licence
 GPL-3.0, same as VI.QSSR. Modified December 2026. The complete source of MVFG3 is in `viqssr-mvfg3-source.zip`, on its [release page](https://github.com/Billyym1/ps5-mvfg-0.9-gta6-01.003.001/releases/tag/qssr-mvfg3). `viqssr-mvfg-source.zip` in this folder is the source of MVFG2. In both: start with `src/mvfg.h` (working beside MVFG, the live switch) and `src/overlay.h` (the overlay lines), and build with `build_mvfg.py`. The original README, with its full credits, is `README-VI.QSSR.md` inside it.
 
-Credits: Clippy95 and the VI.QSSR contributors; Swordpdf and contributors (MVFG); Leonida Enhanced Edition; Thomas Pornin (BearSSL, MIT); PS5 Payload SDK.
+Credits: Clippy95 and the VI.QSSR contributors; Swordpdf and contributors (MVFG); princ3-ali and BlackBearReloaded (backport tool, older firmware); rdmrocha (backport helper); Leonida Enhanced Edition; Thomas Pornin (BearSSL, MIT); PS5 Payload SDK.
 
 ## SHA-256
 ```
@@ -88,5 +93,6 @@ Credits: Clippy95 and the VI.QSSR contributors; Swordpdf and contributors (MVFG)
 4f54b56a999b05b949db3bc008d04d65cfa2b7c63264d88dba7150463e3a2078  viqssr-mvfg3-source.zip
 3b94193f6fb1cde475f73fec44fef0b9175734a4eed3543681ad5cf365741648  VI.QSSR-MVFG2.elf
 e3c959714c7b636e681ccbdc01a2f88eaf75434fce7aac775f7a9b1ff8428146  viqssr-mvfg-source.zip
-7f89689cff43432f771bc534a864d998954a3b4c9408afe71449c56316a8f110  QSSR-backport-tool.html
+fece36d4d584c6859d0799b8aff2d4837253a61c4949c5a863965d50b86728a1  QSSR-backport-tool.html (version 2)
+7f89689cff43432f771bc534a864d998954a3b4c9408afe71449c56316a8f110  QSSR-backport-tool.html (version 1)
 ```
