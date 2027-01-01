@@ -6,6 +6,8 @@ A modified build of [VI.QSSR](https://github.com/Clippy95/VI.QSSR) 0.2.7 by **Cl
 
 Left: QSSR off (the game's own TAA). Right: QSSR on **with extra sharp**, so part of the difference is sharpening. 1080p to 4K on a base PS5. The close-ups are enlarged.
 
+**[Download VI.QSSR-MVFG3](https://github.com/Billyym1/ps5-mvfg-0.9-gta6-01.003.001/releases/tag/qssr-mvfg3)**, the newest build: distant textures stay sharper while QSSR upscales.
+
 ## What this build adds
 - Loads beside MVFG 0.9. The stock VI.QSSR and MVFG both change the same game memory settings and clash.
 - **Live on/off switch** in MVFG's own menu, on the *Your XML patches* page, plus an *extra sharp* switch. No restart needed.
@@ -38,7 +40,7 @@ Which function each firmware lacks comes from rdmrocha's work.
 ## Install
 1. Put `libScePsmlMfsr2b.prx` in `/data/VI-QSSR/`.
 2. Restart the PS5. Don't load the stock `VI.QSSR.elf` in the same session.
-3. Before starting the game, load MVFG, then `VI.QSSR-MVFG2.elf`.
+3. Before starting the game, load MVFG, then `VI.QSSR-MVFG3.elf`. Load only one QSSR file.
 4. Start GTA VI and wait for **FRAME GEN ON**.
 5. In MVFG, set the upscaler to **GAME TAA**, render **1080P**, output **4K**.
 6. Open *Your XML patches* and turn on **QSSR upscaling (live)**.
@@ -46,7 +48,7 @@ Which function each firmware lacks comes from rdmrocha's work.
 The log is `/data/VI-QSSR/mvfg-payload.log`.
 
 ## Testers wanted: firmware 7.xx to 14.42
-Only firmware **12.70** on one base PS5 has been tested, so the real minimum and maximum are unknown. If you are already on any firmware from **7.xx to 14.42**, please try it and send a report, **whether it works or not**.
+Only two firmwares have been tested so far, **12.70** and **13.60** (MVFG2, [reported by a player](https://github.com/Billyym1/ps5-mvfg-0.9-gta6-01.003.001/issues/2)), both on a base PS5, so the real minimum and maximum are unknown. If you are already on any firmware from **7.xx to 14.42**, please try it and send a report, **whether it works or not**.
 
 **[Send a test report](https://github.com/Billyym1/ps5-mvfg-0.9-gta6-01.003.001/issues/new?title=Test%20report%3A%20PS5%20%28model%29%2C%20firmware%20%28version%29&body=%2A%2APS5%20model%3A%2A%2A%20%28Fat%20%2F%20Slim%20%2F%20Pro%29%0A%2A%2AModel%20number%3A%2A%2A%20%28on%20the%20label%2C%20for%20example%20CFI-1216A%29%0A%2A%2AFirmware%3A%2A%2A%0A%2A%2AGTA%20VI%20version%20and%20title%20ID%3A%2A%2A%20%28for%20example%2001.003.001%2C%20PPSA38500%29%0A%2A%2AMVFG%20file%20used%3A%2A%2A%20%28FAST%20or%20FINAL%29%0A%2A%2AlibScePsmlMfsr2b.prx%3A%2A%2A%20%28original%2C%20or%20made%20with%20the%20backport%20tool%29%0A%2A%2AOther%20mods%20loaded%3A%2A%2A%20%28none%2C%20or%20list%20them%29%0A%2A%2ARender%20and%20output%20size%3A%2A%2A%20%28for%20example%201080P%20to%204K%29%0A%0A%2A%2ADid%20FRAME%20GEN%20ON%20appear%3F%2A%2A%0A%2A%2AWhat%20does%20the%20QSSR%20line%20in%20the%20stats%20overlay%20say%3F%2A%2A%0A%2A%2AWhat%20happened%3F%2A%2A%20%28works%20%2F%20error%20message%20%2F%20crash%2C%20and%20when%29%0A%2A%2AHow%20long%20did%20you%20play%20with%20QSSR%20on%3F%2A%2A%0A%0A%2A%2ALogs%3A%2A%2A%20drag%20these%20files%20in%20here%0A-%20%2Fdata%2FVI-QSSR%2Fmvfg-payload.log%0A-%20%2Fdata%2Fps5-fg%2Flogs%2Fps5-fg-loader.txt%0A)** (the form is already filled in with the questions)
 
@@ -70,17 +72,20 @@ Before you test:
 - Please don't upload or ask for `libScePsmlMfsr2b.prx`, `Lossless.dll` or game files.
 
 ## Testing
-Tested on one base PS5 with firmware 12.70, 1080p to 4K, with the version of MVFG FAST that has the DLL built in: on/off switching, the menu and the overlay all worked, with no errors in the log. The longest logged session was about 9 minutes, on the build just before the overlay was added.
+- **MVFG3, firmware 12.70:** one base PS5, 1080p to 4K with FSR3 frame generation, with the version of MVFG FAST that has the DLL built in. No errors in the log, 30 real and 60 total frames a second, the same as with QSSR off.
+- **MVFG2, firmware 13.60:** a player ran it on a PS5 Fat with the `auto-mvfg120-003-FAST-nodll.elf` download, 40 to 120 with MOTION ([report](https://github.com/Billyym1/ps5-mvfg-0.9-gta6-01.003.001/issues/2)).
 
-Not tested: the `-nodll` MVFG downloads in game (the part QSSR hooks into was compared and is identical), other firmware, PS5 Pro, long sessions, and running beside other mods.
+Not tested: other firmware, PS5 Pro, long sessions, and running beside other mods.
 
 ## Source and licence
-GPL-3.0, same as VI.QSSR. Modified December 2026. The complete source of this build is in `viqssr-mvfg-source.zip`: start with `src/mvfg.h` (working beside MVFG, the live switch) and `src/overlay.h` (the overlay lines), and build with `build_mvfg.py`. The original README, with its full credits, is `README-VI.QSSR.md` inside it.
+GPL-3.0, same as VI.QSSR. Modified December 2026. The complete source of MVFG3 is in `viqssr-mvfg3-source.zip`, on its [release page](https://github.com/Billyym1/ps5-mvfg-0.9-gta6-01.003.001/releases/tag/qssr-mvfg3). `viqssr-mvfg-source.zip` in this folder is the source of MVFG2. In both: start with `src/mvfg.h` (working beside MVFG, the live switch) and `src/overlay.h` (the overlay lines), and build with `build_mvfg.py`. The original README, with its full credits, is `README-VI.QSSR.md` inside it.
 
 Credits: Clippy95 and the VI.QSSR contributors; Swordpdf and contributors (MVFG); Leonida Enhanced Edition; Thomas Pornin (BearSSL, MIT); PS5 Payload SDK.
 
 ## SHA-256
 ```
+81c180890856d29e11958a0da38bf476e1a836a9e88464bb791e0b0dadcea560  VI.QSSR-MVFG3.elf
+4f54b56a999b05b949db3bc008d04d65cfa2b7c63264d88dba7150463e3a2078  viqssr-mvfg3-source.zip
 3b94193f6fb1cde475f73fec44fef0b9175734a4eed3543681ad5cf365741648  VI.QSSR-MVFG2.elf
 e3c959714c7b636e681ccbdc01a2f88eaf75434fce7aac775f7a9b1ff8428146  viqssr-mvfg-source.zip
 7f89689cff43432f771bc534a864d998954a3b4c9408afe71449c56316a8f110  QSSR-backport-tool.html
